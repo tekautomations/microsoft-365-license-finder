@@ -1,0 +1,4 @@
+Report Refresh Date,User Principal Name,Display Name,Is Deleted,Exchange Last Activity Date,OneDrive Last Activity Date,SharePoint Last Activity Date,Teams Last Activity Date,Exchange License Assign Date,Assigned Products
+2026-12-22,ana@sample.example,ana,False,2026-12-12,,,2026-12-12,2025-03-01,MICROSOFT 365 BUSINESS PREMIUM
+2026-12-22,dev@sample.example,dev,False,2026-07-02,,,2026-07-02,2025-03-01,MICROSOFT 365 BUSINESS PREMIUM
+2026-12-22,scanner@sample.example,scanner,False,,,,,2025-03-01,MICROSOFT 365 BUSINESS BASIC

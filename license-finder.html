@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unused Microsoft 365 License Finder (free, no sign-in) | TekAutomations</title>
+<meta name="description" content="Drop in the Active users CSV from your Microsoft 365 admin center and see which paid licenses nobody has used, and what they cost. Runs in your browser. No sign-in, no script, no admin consent.">
+<meta property="og:title" content="Which Microsoft 365 licenses is nobody using?">
+<meta property="og:description" content="Drop in one CSV you can already export. Get the list and the yearly cost. The file never leaves your browser.">
+<style>
+:root{--paper:#0b0f14;--panel:#141b24;--ink:#eef2f6;--muted:#9aa4b2;--line:#2a3544;--signal:#3dbe9a;--on-signal:#06231b;--amber:#e0a04a;--bad:#f0a0a0;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--paper:#f4f1ea;--panel:#fffdf8;--ink:#12161c;--muted:#475569;--line:#ddd6c8;--signal:#0f6e56;--on-signal:#fff;--amber:#8a4e0b;--bad:#9b2c2c;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--signal)}
+.wrap{max-width:64rem;margin:0 auto;padding:0 1.25rem}
+header.site{border-bottom:1px solid var(--line)}
+header.site .wrap{display:flex;gap:1.25rem;align-items:center;min-height:4rem;flex-wrap:wrap}
+header.site a{color:var(--ink);text-decoration:none}
+header.site .brand{font-weight:700;margin-right:auto}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;letter-spacing:-.03em;margin:3rem 0 1rem;max-width:18ch;text-wrap:balance}
+h2{font-size:1.4rem;line-height:1.25;letter-spacing:-.01em;margin:2.5rem 0 .75rem}
+.lead{font-size:1.15rem;color:var(--muted);max-width:60ch;margin:0 0 1.5rem}
+.drop{border:2px dashed var(--line);background:var(--panel);padding:2rem 1.25rem;text-align:center}
+.drop.over{border-color:var(--signal)}
+.drop p{margin:.25rem 0 1rem}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--ink);padding:.6rem 1rem;cursor:pointer;text-decoration:none;display:inline-block}
+button.main,.btn.main{background:var(--signal);border-color:var(--signal);color:var(--on-signal)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--signal);outline-offset:2px}
+.row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.center{justify-content:center}
+.quiet{color:var(--muted);font-size:.92rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.err{color:var(--bad);font-weight:600}
+.total{font-size:clamp(2.2rem,7vw,3.6rem);font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin:.25rem 0}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.who{overflow-wrap:anywhere;min-width:11rem}
+input[type=number],input[type=email],select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:.45rem .6rem}
+input[type=number]{width:6.5rem;text-align:right}
+input[type=email]{flex:1 1 16rem;min-width:0}
+.warn{color:var(--amber);font-weight:600}
+ol,ul{padding-left:1.25rem;max-width:65ch}li{margin:.35rem 0}
+footer{border-top:1px solid var(--line);margin-top:4rem;padding:1.5rem 0 3rem;color:var(--muted);font-size:.92rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="https://tekautomations.com/?utm_source=github">TekAutomations</a><a href="https://tekautomations.com/use-cases/?utm_source=github">Workflows</a><a href="https://tekautomations.com/m365-license-cost-calculator/?utm_source=github">License calculator</a><a href="https://tekautomations.com/newsletter/?utm_source=github">Newsletter</a></div></header>
+<main class="wrap">
+<h1>Which Microsoft 365 licenses is nobody using?</h1>
+<p class="lead">Drop in one CSV you can already export from the admin center. You get the list of idle paid seats and what they cost a year. No sign-in, no script, no admin consent.</p>
+
+<div class="drop" id="drop">
+  <p><strong>Drop the Active users CSV here</strong></p>
+  <div class="row center">
+    <button class="main" id="pick" type="button">Choose CSV</button>
+    <button id="sample" type="button">Try it with sample data</button>
+  </div>
+  <input class="vh" id="file" type="file" accept=".csv,text/csv" multiple tabindex="-1" aria-label="Active users CSV">
+  <p class="quiet" style="margin:1rem 0 0">Your file is read by this page and never uploaded. Turn off your Wi-Fi first if you want to check.</p>
+</div>
+<p class="err" id="err" role="alert"></p>
+
+<section id="out" hidden aria-live="polite">
+  <h2 id="srcline"></h2>
+  <p class="quiet" style="margin:0">Paid seats that look idle, at list price</p>
+  <p class="total" id="total"></p>
+  <p id="sub"></p>
+  <div class="row" style="margin:1.25rem 0">
+    <label>Idle means no activity for <select id="days"><option value="30">30 days</option><option value="45">45 days</option><option value="60">60 days</option><option value="90" selected>90 days</option><option value="180">180 days</option></select></label>
+    <button id="csv" type="button">Download the list</button>
+    <button id="copy" type="button">Copy a summary for my boss</button>
+    <span id="copied" class="quiet" role="status"></span>
+  </div>
+  <p id="anon" class="warn" hidden></p>
+  <div id="files" hidden><h2>By file</h2><div class="scroll"><table><thead><tr><th>File</th><th class="n">Paid users</th><th class="n">Idle</th><th class="n">Cost a year</th></tr></thead><tbody id="ftb"></tbody></table></div></div>
+  <h2>Who to check</h2>
+  <div class="scroll"><table><thead><tr><th>User</th><th>Why</th><th>Licenses</th><th class="n">Cost a month</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="quiet" id="more"></p>
+  <h2>Prices used</h2>
+  <p class="quiet">US list prices per user per month, annual commitment, with Teams, as of December 2026. Change any of them to what you really pay.</p>
+  <div class="scroll"><table><thead><tr><th>License</th><th class="n">Users</th><th class="n">Price</th></tr></thead><tbody id="ptb"></tbody></table></div>
+  <h2>Before you remove anything</h2>
+  <ul>
+    <li>Ask the manager first. People on leave look exactly like people who left.</li>
+    <li>Shared mailboxes, meeting rooms and service accounts can look idle and still matter.</li>
+    <li>This report covers Exchange, OneDrive, SharePoint, Teams and Viva Engage. Someone who only uses desktop Word or Excel on local files can show as idle.</li>
+    <li>Removing a license starts the clock on deleting that mailbox and OneDrive. Check retention first.</li>
+    <li>On an annual commitment you usually can't drop seats until renewal. Until then, give idle seats to new hires instead of buying more.</li>
+  </ul>
+  <h2>Do this every week without the CSV</h2>
+  <p>The steps for a flow that builds this list and asks each manager are free: <a href="https://tekautomations.com/use-cases/reclaim-unused-microsoft-365-licenses/?utm_source=github">reclaim unused licenses with Power Automate</a>.</p>
+  <p class="quiet">One automation like that each week, by email: <a href="https://tekautomations.com/newsletter/?utm_source=github">tekautomations.com/newsletter</a>.</p>
+</section>
+
+<h2>How to get the CSV</h2>
+<ol>
+  <li>Open the <a href="https://admin.microsoft.com/" rel="noopener" target="_blank">Microsoft 365 admin center</a>. The Reports Reader role is enough.</li>
+  <li>Go to Reports, then Usage, and open the Active users report for Microsoft 365.</li>
+  <li>Pick a 90 or 180 day period and select Export.</li>
+</ol>
+<p class="quiet">Seeing codes instead of names? Microsoft hides names in usage reports by default. A Global Administrator can show them under Settings, Org settings, Reports. The tool works either way.</p>
+</main>
+<footer><div class="wrap">Built by Tanner Sprague, IT lead in Tulsa. <a href="https://tekautomations.com/privacy/?utm_source=github">Privacy</a>. This copy makes no network requests. Your file stays on your computer.</div></footer>
+<script>
+/* Reads a Microsoft 365 usage CSV in the browser. Nothing in the file is sent anywhere. */
+"use strict";
+// Longest names first, so "MICROSOFT 365 E5" doesn't match an add-on by accident. base = a full suite.
+var PRICES=[
+ [/^MICROSOFT 365 BUSINESS PREMIUM AND MICROSOFT 365 COPILOT/,32,1],[/^MICROSOFT 365 BUSINESS STANDARD AND MICROSOFT 365 COPILOT/,23.5,1],
+ [/^MICROSOFT 365 BUSINESS PREMIUM$/,22,1],[/^MICROSOFT 365 BUSINESS STANDARD$/,14,1],[/^MICROSOFT 365 BUSINESS BASIC$/,7,1],
+ [/^MICROSOFT 365 APPS FOR BUSINESS$/,10,0],
+ [/^MICROSOFT 365 (ENTERPRISE )?E7$/,99,1],[/^MICROSOFT 365 (ENTERPRISE )?E5$/,60,1],[/^MICROSOFT 365 (ENTERPRISE )?E3$/,39,1],
+ [/^OFFICE 365 (ENTERPRISE )?E5$/,41,1],[/^OFFICE 365 (ENTERPRISE )?E3$/,26,1],[/^OFFICE 365 (ENTERPRISE )?E1$/,10,1],
+ [/^MICROSOFT 365 F3$/,10,1],[/^MICROSOFT 365 F1$/,3,1],
+ [/^MICROSOFT 365 COPILOT BUSINESS$/,21,0],[/^(MICROSOFT 365 COPILOT|COPILOT FOR MICROSOFT 365)$/,30,0],
+ [/^MICROSOFT TEAMS PREMIUM/,10,0],[/^POWER AUTOMATE PREMIUM$/,15,0]
+];
+var FREE=/\bFREE\b|EXPLORATORY|TRIAL|SELF.SERVICE|^RIGHTS MANAGEMENT ADHOC|^WINDOWS STORE FOR BUSINESS/;
+function price(p){for(var i=0;i<PRICES.length;i++)if(PRICES[i][0].test(p))return {usd:PRICES[i][1],base:!!PRICES[i][2]};return {usd:null,base:false}}
+function parseCsv(t){
+  t=t.replace(/^\uFEFF/,"");var rows=[],row=[],f="",q=false;
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===","){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);f="";if(row.length>1||row[0]!=="")rows.push(row);row=[]}
+    else f+=c}
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows}
+function day(s){s=(s||"").trim();if(!s)return null;var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);var d=m?Date.UTC(+m[1],m[2]-1,+m[3]):Date.parse(s);return isNaN(d)?null:Math.floor(d/864e5)}
+function readReport(text,name){
+  var rows=parseCsv(text);if(rows.length<2)throw new Error(name+" has no rows in it.");
+  var h=rows[0].map(function(x){return x.toLowerCase().replace(/[^a-z]/g,"")});
+  var ip=h.indexOf("assignedproducts"),iu=h.indexOf("userprincipalname"),ir=h.indexOf("reportrefreshdate"),id=h.indexOf("isdeleted");
+  var act=[],asg=[];h.forEach(function(x,i){if(/lastactivitydate$/.test(x))act.push([i,x.replace("lastactivitydate","")]);if(/licenseassigndate$/.test(x))asg.push(i)});
+  if(ip<0||iu<0||!act.length)throw new Error(name+" isn't the Active users usage report. Export it from Reports, Usage, not from the Users page.");
+  var users=[],today=null;
+  for(var r=1;r<rows.length;r++){var x=rows[r];if(ir>=0){var d=day(x[ir]);if(d!==null&&(today===null||d>today))today=d}}
+  if(today===null)today=Math.floor(Date.now()/864e5);
+  for(r=1;r<rows.length;r++){x=rows[r];if(x.length<h.length-1)continue;
+    if(id>=0&&/^true$/i.test((x[id]||"").trim()))continue;
+    var prods=(x[ip]||"").split(/[+;]/).map(function(p){return p.trim().toUpperCase()}).filter(function(p){return p&&!FREE.test(p)});
+    prods=prods.filter(function(p,i){return prods.indexOf(p)===i});
+    if(!prods.length)continue;
+    var last=null,first=null;act.forEach(function(a){var d=day(x[a[0]]);if(d!==null&&(last===null||d>last))last=d});
+    asg.forEach(function(i){var d=day(x[i]);if(d!==null&&(first===null||d>first))first=d});
+    users.push({file:name,user:(x[iu]||"").trim(),prods:prods,idle:last===null?null:Math.max(0,today-last),age:first===null?null:today-first})}
+  return users}
+function assess(users,limit,prices){
+  var out={flags:[],paid:users.length,idle:0,overlap:0,fresh:0,month:0,unpriced:{},prods:{}};
+  users.forEach(function(u){
+    var cost=0,bases=[],un=false;
+    u.prods.forEach(function(p){var d=price(p),v=prices[p]!==undefined?prices[p]:d.usd;out.prods[p]=(out.prods[p]||0)+1;if(v===null){un=true}else cost+=v;if(d.base)bases.push(v===null?0:v)});
+    var none=u.idle===null,why="",waste=0;
+    if(none&&u.age!==null&&u.age<30){out.fresh++;return}
+    if(none||u.idle>=limit){why=none?"No activity on record":"Nothing for "+u.idle+" days";waste=cost;out.idle++;if(un)u.prods.forEach(function(p){if((prices[p]!==undefined?prices[p]:price(p).usd)===null)out.unpriced[p]=1})}
+    else if(bases.length>1){why="Has "+bases.length+" full suites, probably needs one";waste=bases.reduce(function(a,b){return a+b},0)-Math.max.apply(null,bases);out.overlap++}
+    else return;
+    out.month+=waste;out.flags.push({file:u.file,user:u.user,why:why,prods:u.prods,month:waste,idle:none?99999:u.idle})});
+  out.flags.sort(function(a,b){return b.month-a.month||b.idle-a.idle});return out}
+
+"use strict";
+(function(){
+var $=function(i){return document.getElementById(i)},users=[],prices={},isSample=false,res=null;
+var usd=function(n,c){return n.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:c?2:0,maximumFractionDigits:c?2:0})};
+var num=function(n,w){return n+" "+w+(n===1?"":"s")};
+function td(tr,t,c){var e=document.createElement("td");e.textContent=t;if(c)e.className=c;tr.appendChild(e);return e}
+function draw(){
+  res=assess(users,+$("days").value,prices);var r=res,names=[];users.forEach(function(u){if(names.indexOf(u.file)<0)names.push(u.file)});
+  $("srcline").textContent=isSample?"Sample company, made-up data":names.length>1?names.length+" files":names[0]||"";
+  $("total").textContent=usd(r.month*12)+" a year";
+  var s=usd(r.month,1)+" a month. "+r.idle+" of "+num(r.paid,"licensed user")+" look idle"+(r.overlap?", and "+r.overlap+" hold more than one full suite":"")+".";
+  if(r.fresh)s+=" "+num(r.fresh,"new license")+" under 30 days old left out.";
+  var un=Object.keys(r.unpriced).length;if(un)s+=" "+(un===1?"One license has":un+" licenses have")+" no price yet, so the real figure is higher. Add it under Prices used.";
+  $("sub").textContent=s;
+  var hidden=users.length&&users.filter(function(u){return u.user.indexOf("@")<0}).length/users.length>.8;
+  $("anon").hidden=!hidden;$("anon").textContent=hidden?"Your tenant hides names in this report. The totals are right. To see who is who, turn names on using the note at the bottom, then export again.":"";
+  $("files").hidden=names.length<2;$("ftb").textContent="";
+  if(names.length>1)names.forEach(function(n){var a=assess(users.filter(function(u){return u.file===n}),+$("days").value,prices),tr=document.createElement("tr");td(tr,n,"who");td(tr,a.paid,"n");td(tr,a.idle,"n");td(tr,usd(a.month*12),"n");$("ftb").appendChild(tr)});
+  $("tb").textContent="";r.flags.slice(0,200).forEach(function(f){var tr=document.createElement("tr");td(tr,f.user||"(no name)","who");td(tr,f.why);td(tr,f.prods.join(", ").toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase()}));td(tr,usd(f.month,1),"n");$("tb").appendChild(tr)});
+  if(!r.flags.length){var tr=document.createElement("tr"),e=td(tr,"Nothing idle at this setting. Try a shorter window.");e.colSpan=4;$("tb").appendChild(tr)}
+  $("more").textContent=r.flags.length>200?"Showing the 200 most expensive. The download has all "+r.flags.length+".":"";
+}
+function drawPrices(){
+  $("ptb").textContent="";var r=assess(users,90,prices);Object.keys(r.prods).sort(function(a,b){return r.prods[b]-r.prods[a]}).forEach(function(p){
+    var tr=document.createElement("tr"),d=price(p).usd,i=document.createElement("input");td(tr,p);td(tr,r.prods[p],"n");var c=td(tr,"","n");
+    i.type="number";i.min="0";i.step="0.01";i.setAttribute("aria-label","Price for "+p);i.placeholder="add";if(d!==null)i.value=d;
+    i.addEventListener("input",function(){var v=parseFloat(i.value);if(isNaN(v)||v<0)prices[p]=i.value===""&&d===null?undefined:0;else prices[p]=v;draw()});c.appendChild(i);$("ptb").appendChild(tr)})}
+function show(){$("err").textContent="";$("out").hidden=false;drawPrices();draw();$("out").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+
+function load(files){
+  files=[].slice.call(files);if(!files.length)return;
+  Promise.all(files.map(function(f){return f.text().then(function(t){return readReport(t,f.name)})})).then(function(a){
+    users=[].concat.apply([],a);prices={};isSample=false;if(!users.length)throw new Error("That report has no users with a paid license.");show()
+  }).catch(function(e){$("err").textContent=e.message;$("out").hidden=true})}
+$("pick").addEventListener("click",function(){$("file").click()});
+$("file").addEventListener("change",function(e){load(e.target.files);e.target.value=""});
+["dragover","dragenter"].forEach(function(n){$("drop").addEventListener(n,function(e){e.preventDefault();$("drop").classList.add("over")})});
+["dragleave","drop"].forEach(function(n){$("drop").addEventListener(n,function(e){e.preventDefault();$("drop").classList.remove("over")})});
+$("drop").addEventListener("drop",function(e){load(e.dataTransfer.files)});
+$("sample").addEventListener("click",function(){
+  var H="Report Refresh Date,User Principal Name,Display Name,Is Deleted,Exchange Last Activity Date,OneDrive Last Activity Date,SharePoint Last Activity Date,Teams Last Activity Date,Exchange License Assign Date,Assigned Products",L=[H],P=["MICROSOFT 365 BUSINESS PREMIUM","MICROSOFT 365 BUSINESS STANDARD","MICROSOFT 365 BUSINESS BASIC"];
+  var N=["ana","ben","carla","dev","ella","frank","gina","hugo","iris","jon","kira","liam","mona","nate","olga","pete","quinn","rosa","sam","tess","umar","vera","will","xena","yuri","zoe","front.desk","scanner","intern1","intern2"];
+  N.forEach(function(n,i){var idle={3:"2026-07-02",8:"",11:"2026-08-15",17:"2026-05-20",22:"2026-09-01",27:"",28:"2026-08-21",29:"2026-08-21"}[i];var d=idle===undefined?"2026-12-"+(10+i%12):idle;L.push(["2026-12-22",n+"@sample.example",n,"False",d,"","",d,"2025-03-01",P[i%3]+(i===6?"+MICROSOFT 365 BUSINESS BASIC":"")+(i===17||i===4?"+MICROSOFT 365 COPILOT BUSINESS":"")].join(","))});
+  users=readReport(L.join("\n"),"Sample");prices={};isSample=true;show()});
+$("days").addEventListener("change",draw);
+$("csv").addEventListener("click",function(){
+  var q=function(v){v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  var t="\uFEFF"+["File,User,Why,Licenses,Cost per month (USD)"].concat(res.flags.map(function(f){return [q(f.file),q(f.user),q(f.why),q(f.prods.join("; ")),f.month.toFixed(2)].join(",")})).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="idle-m365-licenses.csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},5000)});
+$("copy").addEventListener("click",function(){
+  var t="We have "+num(res.paid,"licensed Microsoft 365 user")+". "+res.idle+" had no activity in "+$("days").value+" days or more"+(res.overlap?", and "+res.overlap+" hold more than one full suite":"")+". At the prices used that is about "+usd(res.month*12)+" a year. Next step: confirm each one with their manager, then cut seats at renewal.";
+  navigator.clipboard.writeText(t).then(function(){$("copied").textContent="Copied. No names are in it."},function(){$("copied").textContent=t})});
+})();
+</script>
+</body>
+</html>
